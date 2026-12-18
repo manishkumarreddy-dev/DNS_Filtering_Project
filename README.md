@@ -1,9 +1,12 @@
 # PRJ_112 — DNS Filtering Service Using Threat Intelligence Feeds and AI/ML Techniques
 
-Stage 1 (environment + skeleton) and Stage 2 (proxy hardening) of the 18-stage
-implementation plan.
+A Python DNS filtering service that blocks malicious and phishing domains. It
+combines 5 live threat-intelligence feeds with ML and heuristic detection (DGA,
+typosquatting, domain age, beaconing), explains every verdict, and exposes the
+results through an authenticated FastAPI backend and web console. All 18 stages
+of the implementation plan are complete.
 
-## What works right now
+## Features
 
 - UDP DNS proxy that parses queries safely and forwards them upstream
 - Fresh random transaction ID upstream; client's ID restored on the way back
@@ -48,12 +51,16 @@ implementation plan.
 - **Stage 18:** latency measurement — per-module and end-to-end distributions,
   answering RQ2
 
-## What does not work yet, and is not pretended to
+## Defaults to know about
 
-There is **no filtering**. The decision engine is `AllowAllEngine`, which allows
-every query and is named so nobody mistakes it for detection. Threat
-intelligence lands in Stage 5, NRD in Stage 6, risk aggregation in Stage 7, and
-blocking in Stage 8. No detection numbers exist yet: **NOT YET MEASURED.**
+- **Detection is opt-in.** With `DNSF_ENGINE_MODULES` empty (the default) the
+  proxy runs `AllowAllEngine`, which forwards every query. Set the variable to
+  enable the detection modules.
+- **Blocking is off by default.** With `DNSF_AGGREGATOR_ENFORCE=false` the proxy
+  records what it would block and still forwards the query (observation mode).
+- **Detection results** are measured by the Stage 16 evaluation harness; see
+  *Evaluation and ablation* and *Real-world evaluation* below, including what
+  those numbers do and do not show.
 
 The `evidence` table fills only if `DNSF_ENGINE_MODULES` is set. With the
 default (empty) it stays empty, because the allow-all engine produces no
@@ -401,7 +408,7 @@ no real malicious domain is involved.
 integrated and that a decision survives from the wire to the database with
 its evidence intact. It says nothing about detection accuracy — the demo
 domain is blocked because a fixture lists it, not because anything detected
-anything. Accuracy is Stage 16: **NOT YET MEASURED**.
+anything. Accuracy is measured separately in Stage 16 (*Evaluation and ablation*).
 
 Some checkpoint tests start real processes and are marked `slow`; the full
 suite therefore takes roughly 90 seconds. To skip them:
@@ -466,7 +473,7 @@ per-process. Nothing is enforced and no DNS response is sent.
 **No authentication.** Local development only. Do not expose this port.
 
 **`/stats` figures are operational counts over observed traffic, not
-evaluation metrics.** Detection accuracy is **NOT YET MEASURED** (Stage 16),
+evaluation metrics.** Detection accuracy is measured separately in Stage 16,
 and the endpoint says so in its own response.
 
 Only `modules` and `enforce` are mutable at runtime. Thresholds and weights
